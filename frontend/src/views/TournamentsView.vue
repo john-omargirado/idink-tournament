@@ -66,47 +66,47 @@ function messageOf(reason: unknown): string {
   <div class="grid gap-8">
     <section>
       <h1 class="text-3xl font-semibold">{{ t('tournaments.heading') }}</h1>
-      <p v-if="error" role="alert" class="mt-3 text-red-700">{{ error }}</p>
+      <p v-if="error" role="alert" class="notice-error mt-3">{{ error }}</p>
     </section>
 
-    <form class="flex flex-wrap gap-3 rounded-xl border border-slate-200 bg-white p-6 shadow-sm" @submit.prevent="addTournament">
+    <form class="card flex flex-wrap gap-3 p-6" @submit.prevent="addTournament">
       <label class="min-w-60 flex-1">
         <span class="sr-only">{{ t('tournaments.name') }}</span>
         <input v-model="name" required maxlength="120" class="w-full rounded border p-2" :placeholder="t('tournaments.name')" />
       </label>
-      <button class="rounded bg-blue-700 px-4 py-2 text-white">{{ t('tournaments.create') }}</button>
+      <button class="btn btn-primary">{{ t('tournaments.create') }}</button>
     </form>
 
-    <p v-if="busy" class="text-slate-600">{{ t('common.loading') }}</p>
-    <p v-else-if="!tournaments.length" class="text-slate-600">{{ t('tournaments.empty') }}</p>
+    <p v-if="busy" class="text-muted">{{ t('common.loading') }}</p>
+    <p v-else-if="!tournaments.length" class="text-muted">{{ t('tournaments.empty') }}</p>
     <div v-else class="grid gap-4">
       <article
         v-for="tournament in tournaments"
         :key="tournament.id"
-        class="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white p-6 shadow-sm"
+        class="card flex flex-wrap items-center justify-between gap-4 p-6"
       >
         <div>
           <h2 class="text-xl font-semibold">{{ tournament.name }}</h2>
-          <p class="mt-1 text-sm text-slate-600">
+          <p class="text-muted mt-1 text-sm">
             {{ t('tournament.status') }}: {{ tournament.status }}
             <span v-if="tournament.is_active"> · {{ t('tournaments.active') }}</span>
           </p>
-          <p v-if="tournament.start_date" class="mt-1 text-sm text-slate-600">
+          <p v-if="tournament.start_date" class="text-muted mt-1 text-sm">
             {{ tournament.start_date }}<span v-if="tournament.end_date"> – {{ tournament.end_date }}</span>
           </p>
         </div>
         <div class="flex flex-wrap gap-2">
-          <RouterLink class="rounded border px-3 py-2" :to="`/tournaments/${tournament.id}`">
+          <RouterLink class="btn btn-outline" :to="`/tournaments/${tournament.id}`">
             {{ t('tournaments.open') }}
           </RouterLink>
           <button
             v-if="!tournament.is_active"
-            class="rounded border px-3 py-2"
+            class="btn btn-outline"
             @click="activate(tournament.id)"
           >
             {{ t('tournaments.activate') }}
           </button>
-          <button class="rounded border px-3 py-2" @click="duplicate(tournament.id)">
+          <button class="btn btn-outline" @click="duplicate(tournament.id)">
             {{ t('tournaments.duplicate') }}
           </button>
         </div>

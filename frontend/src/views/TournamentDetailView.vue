@@ -258,13 +258,13 @@ function messageOf(reason: unknown): string {
 <template>
   <div class="grid gap-8">
     <section>
-      <RouterLink class="text-blue-700 underline" to="/tournaments">{{ t('nav.tournaments') }}</RouterLink>
+      <RouterLink class="underline" to="/tournaments">{{ t('nav.tournaments') }}</RouterLink>
       <h1 class="mt-3 text-3xl font-semibold">{{ t('tournament.details') }}</h1>
-      <p v-if="error" role="alert" class="mt-3 text-red-700">{{ error }}</p>
-      <p v-if="busy" class="mt-3 text-slate-600">{{ t('common.loading') }}</p>
+      <p v-if="error" role="alert" class="notice-error mt-3">{{ error }}</p>
+      <p v-if="busy" class="text-muted mt-3">{{ t('common.loading') }}</p>
     </section>
 
-    <section v-if="tournament" class="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+    <section v-if="tournament" class="card p-6">
       <form class="grid gap-4 sm:grid-cols-3" @submit.prevent="saveTournament">
         <label class="grid gap-1">
           <span>{{ t('tournaments.name') }}</span>
@@ -294,31 +294,31 @@ function messageOf(reason: unknown): string {
           <span>{{ t('tournament.closingTime') }}</span>
           <input v-model="tournamentForm.closing_time" type="time" class="rounded border p-2" />
         </label>
-        <button class="w-fit rounded bg-blue-700 px-4 py-2 text-white sm:col-span-3">
+        <button class="btn btn-primary w-fit sm:col-span-3">
           {{ t('tournament.saveDetails') }}
         </button>
       </form>
     </section>
 
-    <section class="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+    <section class="card p-6">
       <h2 class="text-xl font-semibold">{{ t('tournament.courts') }}</h2>
       <div class="mt-4 grid gap-3">
         <div v-for="(court, index) in courts" :key="court.id ?? index" class="flex gap-2">
           <input v-model="court.name" maxlength="64" class="min-w-0 flex-1 rounded border p-2" />
-          <button class="rounded border px-3" :aria-label="t('common.delete')" @click="removeCourt(index)">
+          <button class="btn btn-outline" :aria-label="t('common.delete')" @click="removeCourt(index)">
             {{ t('common.delete') }}
           </button>
         </div>
       </div>
       <div class="mt-4 flex gap-2">
-        <button class="rounded border px-4 py-2" @click="addCourt">{{ t('tournament.addCourt') }}</button>
-        <button class="rounded bg-blue-700 px-4 py-2 text-white" @click="saveCourts">
+        <button class="btn btn-outline" @click="addCourt">{{ t('tournament.addCourt') }}</button>
+        <button class="btn btn-primary" @click="saveCourts">
           {{ t('tournament.saveCourts') }}
         </button>
       </div>
     </section>
 
-    <section class="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+    <section class="card p-6">
       <h2 class="text-xl font-semibold">{{ t('tournament.addDivision') }}</h2>
       <form class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4" @submit.prevent="addDivision">
         <input v-model="divisionForm.name" required maxlength="120" class="rounded border p-2" :placeholder="t('tournament.divisionName')" />
@@ -381,21 +381,28 @@ function messageOf(reason: unknown): string {
           <input v-model="divisionForm.third_place_match" type="checkbox" />
           {{ t('tournament.thirdPlace') }}
         </label>
-        <button class="rounded bg-blue-700 px-3 py-2 text-white">{{ t('tournament.addDivision') }}</button>
+        <button class="btn btn-primary">{{ t('tournament.addDivision') }}</button>
       </form>
     </section>
 
     <section>
       <h2 class="mb-4 text-2xl font-semibold">{{ t('tournament.divisions') }}</h2>
-      <p v-if="!divisions.length" class="rounded-xl border border-slate-200 bg-white p-6 text-slate-600">
+      <p v-if="!divisions.length" class="card card-empty text-muted">
         {{ t('roster.empty') }}
       </p>
       <div class="grid gap-5">
         <article
           v-for="division in divisions"
           :key="division.id"
-          class="rounded-xl border border-slate-200 bg-white p-6 shadow-sm"
+          class="card p-6"
         >
+          <RouterLink
+            v-if="division.format === 'pools_knockout'"
+            class="mb-4 inline-block underline"
+            :to="`/divisions/${division.id}/draw`"
+          >
+            {{ t('draw.title') }}
+          </RouterLink>
           <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <label class="grid gap-1">
               <span>{{ t('tournament.divisionName') }}</span>
@@ -470,7 +477,7 @@ function messageOf(reason: unknown): string {
               {{ t('tournament.thirdPlace') }}
             </label>
             <div class="flex items-end gap-2 lg:col-span-4">
-              <button class="rounded bg-blue-700 px-4 py-2 text-white" @click="saveDivision(division)">
+              <button class="btn btn-primary" @click="saveDivision(division)">
                 {{ t('tournament.saveDivision') }}
               </button>
               <button class="rounded border px-4 py-2" @click="removeDivision(division)">
@@ -478,7 +485,7 @@ function messageOf(reason: unknown): string {
               </button>
             </div>
           </div>
-          <p v-if="suggestions[division.id]" class="mt-4 text-sm text-slate-600">
+          <p v-if="suggestions[division.id]" class="text-muted mt-4 text-sm">
             {{ t('tournament.suggestedFormat') }}: {{ suggestions[division.id].message }}
           </p>
 
@@ -501,13 +508,13 @@ function messageOf(reason: unknown): string {
                   {{ player.first_name }} {{ player.last_name }}
                 </option>
               </select>
-              <button class="rounded bg-blue-700 px-4 py-2 text-white">{{ t('tournament.addPair') }}</button>
+              <button class="btn btn-primary">{{ t('tournament.addPair') }}</button>
             </form>
             <div class="mt-4 grid gap-3">
               <div
                 v-for="entry in entries[division.id] ?? []"
                 :key="entry.id"
-                class="grid gap-3 rounded-lg bg-slate-50 p-4 lg:grid-cols-[1fr_auto_2fr_auto]"
+                class="surface-muted grid gap-3 rounded-lg p-4 lg:grid-cols-[1fr_auto_2fr_auto]"
               >
                 <strong class="self-center">{{ entry.display_name }}</strong>
                 <label class="flex items-center gap-2">
@@ -529,7 +536,7 @@ function messageOf(reason: unknown): string {
                     {{ t('tournament.replacePlayer') }}
                   </button>
                 </div>
-                <button class="rounded border px-3 py-2 text-red-700" @click="removeEntry(entry)">
+                <button class="btn btn-danger" @click="removeEntry(entry)">
                   {{ t('tournament.removePair') }}
                 </button>
               </div>

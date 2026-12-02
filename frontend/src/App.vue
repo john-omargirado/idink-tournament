@@ -27,16 +27,22 @@ onBeforeUnmount(() => window.removeEventListener('auth-expired', handleAuthExpir
 </script>
 
 <template>
-  <div class="min-h-screen bg-slate-50 text-slate-900">
-    <header class="border-b border-slate-200 bg-white">
+  <div class="app-shell">
+    <header class="app-header border-b">
       <nav class="mx-auto flex max-w-5xl items-center justify-between px-6 py-4">
-        <RouterLink class="text-lg font-semibold" to="/">{{ t('app.title') }}</RouterLink>
+        <RouterLink class="shrink-0" to="/">
+          <img
+            class="app-logo"
+            src="@/assets/idink-logo.png"
+            :alt="t('app.title')"
+          />
+        </RouterLink>
         <div class="flex gap-5">
           <RouterLink to="/">{{ t('nav.home') }}</RouterLink>
           <template v-if="getSessionToken()">
             <RouterLink to="/roster">{{ t('nav.roster') }}</RouterLink>
             <RouterLink to="/tournaments">{{ t('nav.tournaments') }}</RouterLink>
-            <button type="button" class="text-slate-600 hover:text-slate-900" @click="signOut">
+            <button type="button" class="btn btn-outline" @click="signOut">
               {{ t('nav.logout') }}
             </button>
           </template>

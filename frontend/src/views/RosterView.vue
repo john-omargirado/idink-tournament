@@ -193,10 +193,10 @@ function messageOf(reason: unknown): string {
         <input v-model="query" class="min-w-0 flex-1 rounded border p-2" :placeholder="t('roster.search')" />
         <button class="rounded border px-4 py-2">{{ t('roster.search') }}</button>
       </form>
-      <p v-if="error" role="alert" class="mt-3 text-red-700">{{ error }}</p>
+      <p v-if="error" role="alert" class="notice-error mt-3">{{ error }}</p>
     </section>
 
-    <section class="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+    <section class="card p-6">
       <h2 class="text-xl font-semibold">
         {{ editingId === null ? t('roster.add') : t('roster.edit') }}
       </h2>
@@ -241,15 +241,15 @@ function messageOf(reason: unknown): string {
           <textarea v-model="form.notes" maxlength="2000" rows="2" class="rounded border p-2" />
         </label>
         <div class="flex gap-2 sm:col-span-2">
-          <button class="rounded bg-blue-700 px-4 py-2 text-white">{{ t('common.save') }}</button>
-          <button v-if="editingId !== null" type="button" class="rounded border px-4 py-2" @click="resetForm">
+          <button class="btn btn-primary">{{ t('common.save') }}</button>
+          <button v-if="editingId !== null" type="button" class="btn btn-outline" @click="resetForm">
             {{ t('common.cancel') }}
           </button>
         </div>
       </form>
     </section>
 
-    <section class="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+    <section class="card p-6">
       <h2 class="text-xl font-semibold">{{ t('roster.import') }}</h2>
       <div class="mt-4 flex flex-wrap items-center gap-3">
         <button type="button" class="rounded border px-4 py-2" @click="downloadTemplate">
@@ -261,7 +261,7 @@ function messageOf(reason: unknown): string {
         </label>
       </div>
       <p v-if="importError" role="alert" class="mt-3">{{ importError }}</p>
-      <ul v-if="preview?.file_errors.length" class="mt-3 list-disc pl-6 text-red-700">
+      <ul v-if="preview?.file_errors.length" class="text-danger mt-3 list-disc pl-6">
         <li v-for="message in preview.file_errors" :key="message">{{ message }}</li>
       </ul>
       <div v-if="preview && !preview.file_errors.length" class="mt-4 overflow-x-auto">
@@ -281,7 +281,7 @@ function messageOf(reason: unknown): string {
               <td class="p-2">{{ row.first_name }}</td>
               <td class="p-2">{{ row.last_name }}</td>
               <td class="p-2">{{ row.skill_level }}</td>
-              <td class="p-2 text-red-700">
+              <td class="text-danger p-2">
                 <span v-if="row.duplicate_player_id">{{ t('roster.duplicate') }} </span>
                 {{ row.errors.join('; ') }}
               </td>
@@ -289,7 +289,7 @@ function messageOf(reason: unknown): string {
           </tbody>
         </table>
         <button
-          class="mt-4 rounded bg-blue-700 px-4 py-2 text-white disabled:opacity-50"
+          class="btn btn-primary mt-4"
           :disabled="!validImportRows.length"
           @click="importValidRows"
         >
@@ -298,7 +298,7 @@ function messageOf(reason: unknown): string {
       </div>
     </section>
 
-    <section class="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+    <section class="card p-6">
       <h2 class="text-xl font-semibold">{{ t('roster.skillLevels') }}</h2>
       <div class="mt-4 grid gap-3">
         <div v-for="(level, index) in skillDraft" :key="index" class="grid gap-2 sm:grid-cols-[1fr_2fr_auto]">
@@ -310,25 +310,25 @@ function messageOf(reason: unknown): string {
             <span>{{ t('roster.skillLabel') }}</span>
             <input v-model="level.label" required class="rounded border p-2" />
           </label>
-          <button type="button" class="self-end rounded border px-3 py-2" @click="removeSkillLevel(index)">
+          <button type="button" class="btn btn-outline self-end" @click="removeSkillLevel(index)">
             {{ t('common.delete') }}
           </button>
         </div>
       </div>
       <div class="mt-4 flex gap-2">
-        <button type="button" class="rounded border px-4 py-2" @click="addSkillLevel">
+        <button type="button" class="btn btn-outline" @click="addSkillLevel">
           {{ t('roster.addSkillLevel') }}
         </button>
-        <button type="button" class="rounded bg-blue-700 px-4 py-2 text-white" @click="saveSkillLevels">
+        <button type="button" class="btn btn-primary" @click="saveSkillLevels">
           {{ t('roster.saveSkillLevels') }}
         </button>
       </div>
     </section>
 
-    <section class="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+    <section class="card p-6">
       <h2 class="text-xl font-semibold">{{ t('roster.heading') }} ({{ players.length }})</h2>
       <p v-if="busy" class="mt-3">{{ t('common.loading') }}</p>
-      <p v-else-if="!players.length" class="mt-3 text-slate-600">{{ t('roster.empty') }}</p>
+      <p v-else-if="!players.length" class="text-muted mt-3">{{ t('roster.empty') }}</p>
       <div v-else class="mt-4 overflow-x-auto">
         <table class="w-full border-collapse text-left">
           <thead>
@@ -346,8 +346,8 @@ function messageOf(reason: unknown): string {
               <td class="p-2">{{ skills.find((level) => level.key === player.skill_level)?.label }}</td>
               <td class="p-2">
                 <div class="flex gap-3">
-                  <button class="text-blue-700 underline" @click="startEdit(player)">{{ t('common.edit') }}</button>
-                  <button class="text-red-700 underline" @click="removePlayer(player)">{{ t('roster.anonymize') }}</button>
+                  <button class="link-button" @click="startEdit(player)">{{ t('common.edit') }}</button>
+                  <button class="link-button text-danger" @click="removePlayer(player)">{{ t('roster.anonymize') }}</button>
                 </div>
               </td>
             </tr>

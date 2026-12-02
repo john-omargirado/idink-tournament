@@ -97,7 +97,8 @@ in Milestone 2.
 
 - [x] Migration adds `pool`, `pool_entry`, `match`, and `game`.
 - [x] Draw backend: `draw_draft` table, start, reveal-next, reveal-all, restart, adjust, and lock (save pools and generate matches). Progress commits on every reveal, so a crash mid-draw resumes at the same step with the same result.
-- [ ] Roulette draw screen in Vue: the next pair is announced, the wheel spins through the pool names (full pools dimmed and skipped), slows down, lands on a pool, and the pair animates into that pool's card. Next, Auto, speed (normal, fast), pause, skip animation, reveal all, reduced-motion fallback, optional sound toggle (off by default).
+- [x] Roulette draw screen in Vue: the next pair is announced, the wheel spins through the pool names (full pools dimmed and skipped), slows down, lands on a pool, and the pair animates into that pool's card. Next, Auto, speed (normal, fast), pause, skip animation, reveal all, and reduced-motion fallback.
+- [ ] Optional draw sound toggle (off by default).
 - [x] After the reveal: keep and lock, redo (confirmation), or adjust pairs between pools with validation. Audit log entries for the seed, redo, and adjustments.
 - [x] Test that unrevealed placements are never returned by the organizer draw endpoints. The public draw endpoint and its test are Milestone 6.
 - [x] Unlock before any score, with confirmation; late entries into unstarted divisions require confirmation and reset only that division for a full redraw.
@@ -112,8 +113,9 @@ in Milestone 2.
 - [ ] Division screens in Vue: pools, standings with tiebreak reasons, bracket, match list, score entry form.
 - [x] Migration fixture test for the new migration.
 
-Milestone 4A covers the backend items above. Match start/scheduling, the public
-draw endpoint, and the Vue screens remain in their later milestones.
+Milestone 4A covers the backend items above. Milestone 4B covers the organizer
+roulette draw screen and shared app branding. Match start/scheduling, the public
+draw endpoint, and division match/standings/bracket screens remain planned.
 
 Done when: a full tournament can be run from registration to a champion for every division using only the UI, and results survive a forced shutdown.
 

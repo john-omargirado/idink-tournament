@@ -1,3 +1,5 @@
+import drawEn from './draw.en'
+
 const messages = {
   'app.title': 'IDink Tournament Manager',
   'nav.home': 'Home',
@@ -121,10 +123,16 @@ const messages = {
   'roster.skillLabel': 'Level label',
   'tournament.forfeitWinner': 'Forfeit winning score',
   'tournament.forfeitLoser': 'Forfeit losing score',
+  ...drawEn,
 } as const
 
 export type TranslationKey = keyof typeof messages
 
-export function t(key: TranslationKey): string {
-  return messages[key]
+export function t(
+  key: TranslationKey,
+  params: Record<string, string | number> = {},
+): string {
+  return messages[key].replace(/\{(\w+)\}/g, (placeholder, name: string) =>
+    name in params ? String(params[name]) : placeholder,
+  )
 }

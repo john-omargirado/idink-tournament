@@ -2,6 +2,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 import { getSessionToken } from '@/api/client'
 import AuthView from '@/views/AuthView.vue'
 import AboutView from '@/views/AboutView.vue'
+import DrawView from '@/views/DrawView.vue'
 import HomeView from '@/views/HomeView.vue'
 import RosterView from '@/views/RosterView.vue'
 import TournamentDetailView from '@/views/TournamentDetailView.vue'
@@ -16,6 +17,7 @@ const router = createRouter({
     { path: '/roster', component: RosterView },
     { path: '/tournaments', component: TournamentsView },
     { path: '/tournaments/:id', component: TournamentDetailView },
+    { path: '/divisions/:divisionId/draw', component: DrawView },
   ],
 })
 

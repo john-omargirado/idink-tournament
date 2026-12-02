@@ -9,12 +9,19 @@ export interface ApiErrorPayload {
 export class ApiError extends Error {
   readonly code: string
   readonly details: Record<string, unknown>
+  readonly status: number | undefined
 
-  constructor(message: string, code = 'request_failed', details: Record<string, unknown> = {}) {
+  constructor(
+    message: string,
+    code = 'request_failed',
+    details: Record<string, unknown> = {},
+    status?: number,
+  ) {
     super(message)
     this.name = 'ApiError'
     this.code = code
     this.details = details
+    this.status = status
   }
 }
 
@@ -67,6 +74,7 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
       payload.error?.message ?? `Request failed with status ${response.status}.`,
       payload.error?.code ?? 'request_failed',
       payload.error?.details ?? {},
+      response.status,
     )
   }
   if (response.status === 204) return undefined as T
@@ -79,7 +87,7 @@ export async function apiDownload(path: string): Promise<Blob> {
   if (token) headers.set('Authorization', `Bearer ${token}`)
   const response = await fetch(path, { headers })
   if (!response.ok) {
-    throw new ApiError(`Download failed with status ${response.status}.`)
+    throw new ApiError(`Download failed with status ${response.status}.`, 'request_failed', {}, response.status)
   }
   return response.blob()
 }

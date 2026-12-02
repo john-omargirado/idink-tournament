@@ -64,13 +64,13 @@ function messageOf(reason: unknown): string {
 </script>
 
 <template>
-  <section class="mx-auto max-w-md rounded-xl border border-slate-200 bg-white p-8 shadow-sm">
+  <section class="card mx-auto max-w-md p-8">
     <h1 class="text-2xl font-semibold">
       {{ mode === 'setup' ? t('auth.setup') : mode === 'recover' ? t('auth.recover') : t('auth.login') }}
     </h1>
     <p v-if="loading" class="mt-5">{{ t('auth.loading') }}</p>
     <template v-else>
-      <div v-if="recoveryResult" class="mt-5 rounded-lg bg-emerald-50 p-4 text-emerald-900">
+      <div v-if="recoveryResult" class="notice-success mt-5">
         <p>{{ recoveryResult === t('auth.recoveryReady') ? recoveryResult : t('auth.setupComplete') }}</p>
         <code v-if="recoveryResult !== t('auth.recoveryReady')" class="mt-2 block break-all font-mono">
           {{ recoveryResult }}
@@ -95,8 +95,8 @@ function messageOf(reason: unknown): string {
             class="rounded border p-2"
           />
         </label>
-        <p v-if="error" role="alert" class="text-red-700">{{ error }}</p>
-        <button class="rounded bg-blue-700 px-4 py-2 font-medium text-white disabled:opacity-50" :disabled="busy">
+        <p v-if="error" role="alert" class="notice-error">{{ error }}</p>
+        <button class="btn btn-primary" :disabled="busy">
           {{
             mode === 'setup'
               ? t('auth.submitSetup')
@@ -109,7 +109,7 @@ function messageOf(reason: unknown): string {
       <button
         v-if="!firstTimeSetup && mode === 'login'"
         type="button"
-        class="mt-4 text-sm text-blue-700 underline"
+        class="link-button mt-4 text-sm"
         @click="mode = 'recover'; recoveryResult = ''; error = ''"
       >
         {{ t('auth.toRecover') }}
@@ -117,7 +117,7 @@ function messageOf(reason: unknown): string {
       <button
         v-if="mode === 'recover'"
         type="button"
-        class="mt-4 text-sm text-blue-700 underline"
+        class="link-button mt-4 text-sm"
         @click="mode = 'login'; error = ''"
       >
         {{ t('auth.toLogin') }}

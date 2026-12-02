@@ -36,3 +36,36 @@ def test_about_route_fails_clearly_if_schema_version_is_missing(
     assert response.status_code == 503
     assert response.json()["error"]["code"] == "service_unavailable"
     assert "schema version is missing" in response.json()["error"]["message"]
+
+
+def test_serves_built_frontend_assets_from_assets_directory(
+    tmp_path: Path,
+    monkeypatch,
+) -> None:
+    static_directory = tmp_path / "backend" / "app" / "static"
+    assets_directory = static_directory / "assets"
+    assets_directory.mkdir(parents=True)
+    (static_directory / "index.html").write_text(
+        '<script type="module" src="/assets/app.js"></script>',
+        encoding="utf-8",
+    )
+    (assets_directory / "app.js").write_text("document.body.dataset.ready = 'true';")
+    (assets_directory / "app.css").write_text("body { color: black; }")
+    monkeypatch.setattr(
+        "backend.app.main.get_resource_directory",
+        lambda: tmp_path / "backend" / "app",
+    )
+    app = create_app(initialize=False, data_directory=tmp_path / "data")
+
+    with TestClient(app) as client:
+        index = client.get("/")
+        javascript = client.get("/assets/app.js")
+        stylesheet = client.get("/assets/app.css")
+
+    assert index.status_code == 200
+    assert 'src="/assets/app.js"' in index.text
+    assert javascript.status_code == 200
+    assert "javascript" in javascript.headers["content-type"]
+    assert "document.body.dataset.ready" in javascript.text
+    assert stylesheet.status_code == 200
+    assert stylesheet.headers["content-type"].startswith("text/css")

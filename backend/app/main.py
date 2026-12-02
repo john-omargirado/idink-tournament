@@ -75,7 +75,7 @@ def create_app(
     application.state.event_publisher = NoOpEventPublisher()
     application.mount(
         "/assets",
-        StaticFiles(directory=static_directory, check_dir=False),
+        StaticFiles(directory=static_directory / "assets", check_dir=False),
         name="assets",
     )
 

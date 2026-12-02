@@ -16,6 +16,11 @@ The app executable has not been runtime-smoke-tested. The launcher binds to
 all network interfaces; do not run this test build on a shared or untrusted
 network until the later LAN-access controls are implemented and tested.
 
+If an earlier install opens a blank page, its backend may not be serving the
+built JavaScript and CSS assets. Build and install the latest version using the
+commands below. This does not require deleting `%APPDATA%\IDinkTournament`;
+that folder contains tournament data.
+
 ## Build the installer
 
 From the repository root, build the frontend and backend bundle:

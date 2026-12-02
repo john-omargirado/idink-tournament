@@ -13,6 +13,7 @@ from backend.app.models.tournament import Tournament
 from backend.app.schemas.tournament import (
     CourtListReplace,
     CourtResponse,
+    CourtUpdate,
     DivisionCreate,
     DivisionResponse,
     DivisionUpdate,
@@ -138,6 +139,29 @@ def courts_replace(
     )
     publisher.publish("court_updated", {"tournament_id": tournament_id})
     return courts
+
+
+@router.patch("/api/courts/{court_id}", response_model=CourtResponse)
+def court_availability_update(
+    court_id: int,
+    payload: CourtUpdate,
+    session: Session = Depends(get_session),
+    publisher: EventPublisher = Depends(get_event_publisher),
+) -> Court:
+    court = service.update_court_availability(
+        session,
+        court_id,
+        is_available=payload.is_available,
+    )
+    publisher.publish(
+        "court_updated",
+        {
+            "tournament_id": court.tournament_id,
+            "court_id": court.id,
+            "is_available": court.is_available,
+        },
+    )
+    return court
 
 
 @router.get(

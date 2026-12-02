@@ -98,7 +98,8 @@ in Milestone 2.
 - [x] Migration adds `pool`, `pool_entry`, `match`, and `game`.
 - [x] Draw backend: `draw_draft` table, start, reveal-next, reveal-all, restart, adjust, and lock (save pools and generate matches). Progress commits on every reveal, so a crash mid-draw resumes at the same step with the same result.
 - [x] Roulette draw screen in Vue: the next pair is announced, the wheel spins through the pool names (full pools dimmed and skipped), slows down, lands on a pool, and the pair animates into that pool's card. Next, Auto, speed (normal, fast), pause, skip animation, reveal all, and reduced-motion fallback.
-- [ ] Optional draw sound toggle (off by default).
+- [x] Optional draw sound toggle (off by default).
+- [x] Draw-next-division shortcut follows division priority.
 - [x] After the reveal: keep and lock, redo (confirmation), or adjust pairs between pools with validation. Audit log entries for the seed, redo, and adjustments.
 - [x] Test that unrevealed placements are never returned by the organizer draw endpoints. The public draw endpoint and its test are Milestone 6.
 - [x] Unlock before any score, with confirmation; late entries into unstarted divisions require confirmation and reset only that division for a full redraw.
@@ -106,30 +107,31 @@ in Milestone 2.
 - [x] Forfeit, withdrawal, and retirement flows.
 - [x] Score edit with preview of affected matches and explicit confirmation to recompute.
 - [x] Knockout generation after pool play ends.
-- [x] Audit log records match-flow and draw changes; the organizer audit screen remains UI work.
+- [x] Audit log records match-flow and draw changes; organizer audit screen.
 - [x] Every write commits immediately; test by killing the process mid-session and reopening (SPEC section 14 power-loss case).
 - [x] Automatic snapshots every 30 minutes while a tournament is in progress, using SQLite backup and retaining 20.
 - [x] Add a no-op event publisher interface and publish after successful match-flow writes commit.
-- [ ] Division screens in Vue: pools, standings with tiebreak reasons, bracket, match list, score entry form.
+- [x] Division screens in Vue: pools, standings with tiebreak reasons, bracket, match list, scoring and score-edit preview/confirmation, forfeits, withdrawals, and retirements; round-robin lock and knockout generation actions.
 - [x] Migration fixture test for the new migration.
 
 Milestone 4A covers the backend items above. Milestone 4B covers the organizer
-roulette draw screen and shared app branding. Match start/scheduling, the public
-draw endpoint, and division match/standings/bracket screens remain planned.
+roulette draw screen and shared app branding. Division match, standings,
+bracket, scoring, and audit screens are now implemented. The public draw
+endpoint remains planned.
 
 Done when: a full tournament can be run from registration to a champion for every division using only the UI, and results survive a forced shutdown.
 
 ## Milestone 5: Court scheduling and next-up queue
 
-- [ ] Courts toggleable unavailable mid-event.
-- [ ] Per-tournament rest, match length, and changeover settings.
-- [ ] Next-up queue ordered by division priority, then longest waiting, respecting rest and court conflicts across all divisions.
-- [ ] Reasons shown for why a ready match is waiting (player resting, no court free).
-- [ ] Assign next match to a free court, and manual override.
-- [ ] "In progress" marker on a court.
-- [ ] Optional closing time with estimated finish warning.
-- [ ] Scheduler tests: multi-division player with overlapping match times (SPEC section 14), court taken out of service mid-match (SPEC section 14), all courts busy, rest window edge cases.
-- [ ] Organizer court board screen in Vue.
+- [x] Courts toggleable unavailable mid-event without clearing an active match.
+- [x] Per-tournament rest, match length, and changeover settings used by the scheduler.
+- [x] Next-up queue ordered by division priority, then longest waiting, respecting rest and court conflicts across all divisions.
+- [x] Reasons shown for why a ready match is waiting (player resting, no court free).
+- [x] Assign next match to a free court, and manual override.
+- [x] "In progress" marker on a court.
+- [x] Optional closing time with estimated finish warning.
+- [x] Scheduler tests: multi-division player with overlapping match times (SPEC section 14), court taken out of service mid-match (SPEC section 14), all courts busy, rest window edge cases.
+- [x] Organizer court board screen in Vue.
 
 Done when: three courts can be driven for a full multi-division event from the queue without scheduling conflicts.
 

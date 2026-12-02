@@ -260,6 +260,20 @@ function messageOf(reason: unknown): string {
     <section>
       <RouterLink class="underline" to="/tournaments">{{ t('nav.tournaments') }}</RouterLink>
       <h1 class="mt-3 text-3xl font-semibold">{{ t('tournament.details') }}</h1>
+      <RouterLink
+        v-if="tournament"
+        class="btn btn-outline mt-3 inline-block"
+        :to="`/tournaments/${tournament.id}/courts`"
+      >
+        {{ t('tournament.courtBoard') }}
+      </RouterLink>
+      <RouterLink
+        v-if="tournament"
+        class="btn btn-outline ml-2 mt-3 inline-block"
+        :to="`/tournaments/${tournament.id}/audit`"
+      >
+        {{ t('tournament.audit') }}
+      </RouterLink>
       <p v-if="error" role="alert" class="notice-error mt-3">{{ error }}</p>
       <p v-if="busy" class="text-muted mt-3">{{ t('common.loading') }}</p>
     </section>
@@ -396,13 +410,18 @@ function messageOf(reason: unknown): string {
           :key="division.id"
           class="card p-6"
         >
-          <RouterLink
-            v-if="division.format === 'pools_knockout'"
-            class="mb-4 inline-block underline"
-            :to="`/divisions/${division.id}/draw`"
-          >
-            {{ t('draw.title') }}
-          </RouterLink>
+          <div class="mb-4 flex flex-wrap gap-4">
+            <RouterLink class="underline" :to="`/divisions/${division.id}`">
+              {{ t('division.title') }}
+            </RouterLink>
+            <RouterLink
+              v-if="division.format === 'pools_knockout'"
+              class="underline"
+              :to="`/divisions/${division.id}/draw`"
+            >
+              {{ t('draw.title') }}
+            </RouterLink>
+          </div>
           <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <label class="grid gap-1">
               <span>{{ t('tournament.divisionName') }}</span>

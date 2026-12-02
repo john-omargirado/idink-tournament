@@ -18,6 +18,8 @@ from backend.app.api.matches import organizer_router as matches_organizer_router
 from backend.app.api.matches import public_router as matches_public_router
 from backend.app.api.players import router as players_router
 from backend.app.api.settings import router as settings_router
+from backend.app.api.scheduling import organizer_router as scheduling_organizer_router
+from backend.app.api.scheduling import public_router as scheduling_public_router
 from backend.app.api.skill_levels import router as skill_levels_router
 from backend.app.api.tournaments import router as tournaments_router
 from backend.app.config import (
@@ -106,6 +108,8 @@ def create_app(
     application.include_router(draws_router)
     application.include_router(matches_public_router)
     application.include_router(matches_organizer_router)
+    application.include_router(scheduling_public_router)
+    application.include_router(scheduling_organizer_router)
     application.include_router(audit_router)
 
     @application.get("/api/system/health")

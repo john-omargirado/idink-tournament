@@ -113,6 +113,10 @@ export function listDivisions(id: number): Promise<Division[]> {
   return apiRequest(`/api/tournaments/${id}/divisions`)
 }
 
+export function getDivision(id: number): Promise<Division> {
+  return apiRequest(`/api/divisions/${id}`)
+}
+
 export function createDivision(
   tournamentId: number,
   division: Pick<Division, 'name' | 'gender_group' | 'skill_level' | 'format' | 'priority'> &

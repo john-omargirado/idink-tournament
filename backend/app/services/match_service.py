@@ -870,6 +870,7 @@ def _match_responses(
             source_b_kind=match.source_b_kind,
             is_bye=match.is_bye,
             status=match.status,
+            court_id=match.court_id,
             ready_at=match.ready_at,
             started_at=match.started_at,
             completed_at=match.completed_at,

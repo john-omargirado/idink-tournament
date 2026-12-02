@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import { useRoute } from 'vue-router'
+import { RouterLink, useRoute } from 'vue-router'
 import PoolWheel from '../components/draw/PoolWheel.vue'
 import PoolCard from '../components/draw/PoolCard.vue'
 import { useDrawStore } from '../stores/drawStore'
+import { getDivision, listDivisions, type Division } from '../api/setup'
+import { ApiError } from '../api/client'
 import { t } from '@/i18n'
 
 const route = useRoute()
@@ -16,6 +18,11 @@ const animating = ref(false)
 const adjusting = ref(false)
 const selectedPair = ref<{ id: number; fromKey: string } | null>(null)
 const highlightKey = ref<string | null>(null)
+const nextDivision = ref<Division | null>(null)
+const navigationError = ref('')
+const soundEnabled = ref(false)
+const soundError = ref(false)
+let audioContext: AudioContext | null = null
 
 const osReducedMotion =
   typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
@@ -49,6 +56,7 @@ async function doNext(): Promise<boolean> {
     reduced: reduced.value,
     forced: step.openPoolKeys.length <= 1,
   })
+  playDrawSound()
   store.commit(step)
   highlightKey.value = step.poolKey
   animating.value = false
@@ -73,6 +81,68 @@ async function revealAll() {
   autoRunning.value = false
   highlightKey.value = null
   await store.revealAll()
+}
+
+async function loadDivisionNavigation(id: number): Promise<void> {
+  navigationError.value = ''
+  nextDivision.value = null
+  try {
+    const current = await getDivision(id)
+    const divisions = await listDivisions(current.tournament_id)
+    const drawDivisions = divisions
+      .filter((division) => division.format === 'pools_knockout')
+      .sort((a, b) => a.priority - b.priority || a.id - b.id)
+    const currentIndex = drawDivisions.findIndex((division) => division.id === id)
+    nextDivision.value = currentIndex >= 0 ? drawDivisions[currentIndex + 1] ?? null : null
+  } catch (reason) {
+    navigationError.value =
+      reason instanceof ApiError
+        ? reason.message
+        : String(reason)
+  }
+}
+
+function toggleSound(event: Event): void {
+  soundError.value = false
+  const enabled = (event.target as HTMLInputElement).checked
+  if (!enabled) {
+    soundEnabled.value = false
+    closeAudioContext()
+    return
+  }
+  if (!window.AudioContext) {
+    soundError.value = true
+    return
+  }
+  audioContext ??= new window.AudioContext()
+  soundEnabled.value = true
+  void audioContext.resume().catch(() => {
+    soundEnabled.value = false
+    soundError.value = true
+  })
+}
+
+function playDrawSound(): void {
+  if (!soundEnabled.value || !audioContext) return
+  const oscillator = audioContext.createOscillator()
+  const gain = audioContext.createGain()
+  oscillator.frequency.value = 660
+  gain.gain.setValueAtTime(0.08, audioContext.currentTime)
+  gain.gain.exponentialRampToValueAtTime(0.001, audioContext.currentTime + 0.16)
+  oscillator.connect(gain)
+  gain.connect(audioContext.destination)
+  oscillator.start()
+  oscillator.stop(audioContext.currentTime + 0.16)
+}
+
+function closeAudioContext(): void {
+  const context = audioContext
+  audioContext = null
+  if (context) {
+    void context.close().catch((reason: unknown) => {
+      console.error(reason)
+    })
+  }
 }
 
 async function lock() {
@@ -116,14 +186,19 @@ function onPickPool(poolKey: string) {
   selectedPair.value = null
 }
 
-onMounted(() => store.load(divisionId.value))
+onMounted(() => {
+  void store.load(divisionId.value)
+  void loadDivisionNavigation(divisionId.value)
+})
 watch(divisionId, (id) => {
   autoRunning.value = false
   store.reset()
   void store.load(id)
+  void loadDivisionNavigation(id)
 })
 onBeforeUnmount(() => {
   autoRunning.value = false
+  closeAudioContext()
 })
 </script>
 
@@ -140,8 +215,18 @@ onBeforeUnmount(() => {
         <input v-model="store.reducedMotion" type="checkbox" />
         {{ t('draw.reducedMotion') }}
       </label>
+      <label class="flex items-center gap-2 text-sm">
+        <input type="checkbox" :checked="soundEnabled" @change="toggleSound" />
+        {{ t('draw.sound') }}
+      </label>
     </header>
 
+    <p v-if="navigationError" role="alert" class="notice-error">
+      {{ t('draw.error.navigation') }} {{ navigationError }}
+    </p>
+    <p v-if="soundError" role="alert" class="notice-error">
+      {{ t('draw.error.sound') }}
+    </p>
     <p
       v-if="store.errorKey"
       role="alert"
@@ -258,6 +343,14 @@ onBeforeUnmount(() => {
           </button>
         </template>
       </section>
+
+      <RouterLink
+        v-if="store.isComplete && nextDivision"
+        class="btn btn-outline inline-block"
+        :to="`/divisions/${nextDivision.id}/draw`"
+      >
+        {{ t('draw.nextDivision', { name: nextDivision.name }) }}
+      </RouterLink>
 
       <p v-if="adjusting" class="text-sm opacity-80">{{ t('draw.adjustHint') }}</p>
 

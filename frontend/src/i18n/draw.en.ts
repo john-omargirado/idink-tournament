@@ -21,6 +21,8 @@ const drawEn = {
   'draw.adjustDone': 'Done moving',
   'draw.adjustHint': 'Pick a pair, then pick another pair to swap with, or a pool to move into.',
   'draw.reducedMotion': 'Reduce motion',
+  'draw.sound': 'Play draw sound',
+  'draw.nextDivision': 'Draw next division: {name}',
   'draw.wheel.label': 'Pool selector',
   'draw.pool.count': '{count} of {size}',
   'draw.confirm.lock': 'Lock this draw? Pool matches are generated and the draw cannot be redone.',
@@ -31,6 +33,8 @@ const drawEn = {
   'draw.error.lock': 'Could not lock the draw. Try again.',
   'draw.error.adjust': 'That move is not allowed. Pool sizes can differ by at most 1.',
   'draw.error.conflict': 'The draw changed since this screen loaded. It has been refreshed.',
+  'draw.error.navigation': 'Could not load the next division.',
+  'draw.error.sound': 'Draw sound could not be enabled in this browser.',
 } as const
 
 export default drawEn

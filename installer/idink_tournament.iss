@@ -8,12 +8,12 @@ AppId={{B1A38B52-49C0-4BD5-9D53-4F077BD38680}
 AppName={#AppName}
 AppVersion={#AppVersion}
 AppPublisher={#AppPublisher}
-DefaultDirName={autopf}\IDinkTournament
+DefaultDirName={localappdata}\Programs\IDinkTournament
 DefaultGroupName={#AppName}
 OutputDir=..\dist\installer
 OutputBaseFilename=IDinkTournament-Setup-{#AppVersion}
-ArchitecturesInstallIn64BitMode=x64
-PrivilegesRequired=admin
+ArchitecturesInstallIn64BitMode=x64compatible
+PrivilegesRequired=lowest
 Uninstallable=yes
 
 [Files]

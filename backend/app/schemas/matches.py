@@ -51,6 +51,7 @@ class MatchResponse(BaseModel):
     source_b_kind: str | None
     is_bye: bool
     status: str
+    court_id: int | None
     ready_at: str | None
     started_at: str | None
     completed_at: str | None

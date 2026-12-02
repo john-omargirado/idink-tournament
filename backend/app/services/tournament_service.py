@@ -286,6 +286,33 @@ def list_courts(session: Session, tournament_id: int) -> list[Court]:
     )
 
 
+def update_court_availability(
+    session: Session,
+    court_id: int,
+    *,
+    is_available: bool,
+) -> Court:
+    court = session.get(Court, court_id)
+    if court is None:
+        raise ApiError(404, "court_not_found", "Court was not found.")
+    if court.is_available == is_available:
+        return court
+    before = {"is_available": court.is_available}
+    court.is_available = is_available
+    record_audit(
+        session,
+        action="court_availability_changed",
+        entity_type="court",
+        entity_id=court.id,
+        before=before,
+        after={"is_available": court.is_available},
+        tournament_id=court.tournament_id,
+    )
+    session.commit()
+    session.refresh(court)
+    return court
+
+
 def replace_courts(
     session: Session,
     tournament_id: int,

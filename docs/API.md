@@ -118,7 +118,7 @@ Errors use one shape: `{ "error": { "code": "string", "message": "string", "deta
 |---|---|---|---|
 | GET | `/divisions/{id}/matches?stage=&status=` | public | List matches |
 | GET | `/matches/{id}` | public | Detail |
-| POST | `/matches/{id}/start` | organizer | Mark in progress on a court (`court_id`); scheduled for Milestone 5 with court/rest validation |
+| POST | `/matches/{id}/start` | organizer | Mark in progress on an available court (`court_id`); validates court and player availability |
 | POST | `/matches/{id}/score` | organizer | Enter final game scores `{games: [{a, b}, ...]}`, validates the rule, advances winners |
 | POST | `/matches/{id}/edit-score/preview` | organizer | Returns the list of dependent matches that would change |
 | PUT | `/matches/{id}/score` | organizer | Apply an edit, requires `confirm_recompute: true` when dependents exist |
@@ -133,8 +133,16 @@ Errors use one shape: `{ "error": { "code": "string", "message": "string", "deta
 | GET | `/tournaments/{id}/queue` | public | Next-up queue in order, with the reason a match is waiting (rest, court busy) |
 | POST | `/tournaments/{id}/queue/assign` | organizer | Assign next ready match to a free court (or a given court) |
 | PUT | `/matches/{id}/court` | organizer | Manual override of court assignment |
+| PATCH | `/courts/{id}` | organizer | Toggle an existing court's availability without clearing an active match |
 | GET | `/tournaments/{id}/schedule/estimate` | public | Estimated finish time and warning flag against closing time |
 | GET | `/tournaments/{id}/courts/status` | public | Who is on each court now |
+
+Queue responses include each ready match, division priority, assignment
+eligibility, waiting reason, and (when applicable) the blocked player's display
+name and estimated availability. Court status identifies unavailable, available,
+changeover, assigned, and in-progress courts. The finish estimate uses parallel
+waves across available courts and is `null` when matches remain but no court is
+available.
 
 ## Live page and events
 

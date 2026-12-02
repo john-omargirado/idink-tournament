@@ -12,6 +12,7 @@ from backend.app.api.skill_levels import router as skills_router
 from backend.app.api.tournaments import router as tournaments_router
 from backend.app.api.entries import router as entries_router
 from backend.app.api.matches import organizer_router as matches_router
+from backend.app.api.scheduling import organizer_router as scheduling_router
 from backend.app.main import create_app
 from backend.app.startup import initialize_database
 
@@ -38,6 +39,7 @@ PROTECTED_REQUESTS: list[tuple[str, str, dict[str, object]]] = [
     ("POST", "/api/tournaments/1/duplicate", {}),
     ("GET", "/api/tournaments/1/courts", {}),
     ("PUT", "/api/tournaments/1/courts", {"json": {"courts": [{"name": "Court 1"}]}}),
+    ("PATCH", "/api/courts/1", {"json": {"is_available": False}}),
     ("GET", "/api/tournaments/1/divisions", {}),
     ("POST", "/api/tournaments/1/divisions", {"json": {"name": "Novice", "gender_group": "men", "skill_level": "novice", "format": "round_robin", "priority": 1}}),
     ("PATCH", "/api/divisions/1", {"json": {"name": "Updated"}}),
@@ -62,6 +64,9 @@ PROTECTED_REQUESTS: list[tuple[str, str, dict[str, object]]] = [
     ("PUT", "/api/matches/1/score", {"json": {"games": [{"a": 11, "b": 0}], "confirm_recompute": True}}),
     ("POST", "/api/matches/1/forfeit", {"json": {"forfeit_by_entry_id": 1}}),
     ("POST", "/api/matches/1/retire", {"json": {"retiring_entry_id": 1, "games": []}}),
+    ("POST", "/api/tournaments/1/queue/assign", {"json": {}}),
+    ("PUT", "/api/matches/1/court", {"json": {"court_id": 1}}),
+    ("POST", "/api/matches/1/start", {"json": {"court_id": 1}}),
     ("POST", "/api/entries/1/withdraw", {}),
     ("POST", "/api/divisions/1/knockout/generate", {}),
     ("POST", "/api/divisions/1/unlock", {"json": {"confirm": True}}),
@@ -154,6 +159,7 @@ def test_router_protection_is_applied_at_router_level() -> None:
         entries_router,
         draws_router,
         matches_router,
+        scheduling_router,
         audit_router,
     )
     for router in protected_routers:

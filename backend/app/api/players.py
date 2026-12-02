@@ -5,7 +5,11 @@ from fastapi import APIRouter, Body, Depends, Query
 from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 
-from backend.app.api.dependencies import get_session, require_organizer
+from backend.app.api.dependencies import (
+    get_event_publisher,
+    get_session,
+    require_organizer,
+)
 from backend.app.models.player import Player
 from backend.app.schemas.player import (
     PlayerCreate,
@@ -27,6 +31,7 @@ from backend.app.services.player_service import (
     preview_player_csv,
     update_player,
 )
+from backend.app.services.event_publisher import EventPublisher
 
 router = APIRouter(
     prefix="/api/players",
@@ -60,8 +65,10 @@ def player_import_preview(
 def player_import_commit(
     payload: PlayerImportCommit,
     session: Session = Depends(get_session),
+    publisher: EventPublisher = Depends(get_event_publisher),
 ) -> PlayerImportResult:
     players = commit_player_import(session, payload.rows)
+    publisher.publish("tournament_updated", {"player_ids": [player.id for player in players]})
     return PlayerImportResult(created=len(players), players=players)
 
 
@@ -87,8 +94,11 @@ def search_players(
 def add_player(
     payload: PlayerCreate,
     session: Session = Depends(get_session),
+    publisher: EventPublisher = Depends(get_event_publisher),
 ) -> Player:
-    return create_player(session, payload)
+    player = create_player(session, payload)
+    publisher.publish("tournament_updated", {"player_id": player.id})
+    return player
 
 
 @router.get("/{player_id}", response_model=PlayerResponse)
@@ -104,16 +114,22 @@ def edit_player(
     player_id: int,
     payload: PlayerUpdate,
     session: Session = Depends(get_session),
+    publisher: EventPublisher = Depends(get_event_publisher),
 ) -> Player:
     updates = payload.model_dump(exclude_unset=True)
     if not updates:
         return get_player(session, player_id)
-    return update_player(session, player_id, updates)
+    player = update_player(session, player_id, updates)
+    publisher.publish("tournament_updated", {"player_id": player.id})
+    return player
 
 
 @router.delete("/{player_id}", response_model=PlayerResponse)
 def delete_player(
     player_id: int,
     session: Session = Depends(get_session),
+    publisher: EventPublisher = Depends(get_event_publisher),
 ) -> Player:
-    return anonymize_player(session, player_id)
+    player = anonymize_player(session, player_id)
+    publisher.publish("tournament_updated", {"player_id": player.id})
+    return player

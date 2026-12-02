@@ -95,21 +95,25 @@ in Milestone 2.
 
 ## Milestone 4: Match flow, standings, and advancement
 
-- [ ] Migration adds `pool`, `pool_entry`, `match`, and `game`.
-- [ ] Draw backend: `draw_draft` table, start, reveal-next, reveal-all, restart, adjust, and lock (save pools and generate matches). Progress commits on every reveal, so a crash mid-draw resumes at the same step with the same result.
+- [x] Migration adds `pool`, `pool_entry`, `match`, and `game`.
+- [x] Draw backend: `draw_draft` table, start, reveal-next, reveal-all, restart, adjust, and lock (save pools and generate matches). Progress commits on every reveal, so a crash mid-draw resumes at the same step with the same result.
 - [ ] Roulette draw screen in Vue: the next pair is announced, the wheel spins through the pool names (full pools dimmed and skipped), slows down, lands on a pool, and the pair animates into that pool's card. Next, Auto, speed (normal, fast), pause, skip animation, reveal all, reduced-motion fallback, optional sound toggle (off by default).
-- [ ] After the reveal: keep and lock, redo (confirmation), or drag pairs between pools with validation. Audit log entries for the seed, redo, and adjustments.
-- [ ] Test that unrevealed placements are never sent to any browser, including the public endpoint.
-- [ ] Unlock before any score, with confirmation; late entries into unstarted divisions.
-- [ ] Score entry (final game scores), automatic winner advancement, standings update.
-- [ ] Forfeit, withdrawal, and retirement flows.
-- [ ] Score edit with preview of affected matches and explicit confirmation to recompute.
-- [ ] Knockout generation after pool play ends.
-- [ ] Audit log records every tournament change and is shown in an organizer screen.
-- [ ] Every write commits immediately; test by killing the process mid-session and reopening (SPEC section 14 power-loss case).
-- [ ] Automatic snapshots every 30 minutes while a tournament is in progress.
+- [x] After the reveal: keep and lock, redo (confirmation), or adjust pairs between pools with validation. Audit log entries for the seed, redo, and adjustments.
+- [x] Test that unrevealed placements are never returned by the organizer draw endpoints. The public draw endpoint and its test are Milestone 6.
+- [x] Unlock before any score, with confirmation; late entries into unstarted divisions require confirmation and reset only that division for a full redraw.
+- [x] Score entry (final game scores), winner advancement, and standings responses.
+- [x] Forfeit, withdrawal, and retirement flows.
+- [x] Score edit with preview of affected matches and explicit confirmation to recompute.
+- [x] Knockout generation after pool play ends.
+- [x] Audit log records match-flow and draw changes; the organizer audit screen remains UI work.
+- [x] Every write commits immediately; test by killing the process mid-session and reopening (SPEC section 14 power-loss case).
+- [x] Automatic snapshots every 30 minutes while a tournament is in progress, using SQLite backup and retaining 20.
+- [x] Add a no-op event publisher interface and publish after successful match-flow writes commit.
 - [ ] Division screens in Vue: pools, standings with tiebreak reasons, bracket, match list, score entry form.
-- [ ] Migration fixture test for the new migration.
+- [x] Migration fixture test for the new migration.
+
+Milestone 4A covers the backend items above. Match start/scheduling, the public
+draw endpoint, and the Vue screens remain in their later milestones.
 
 Done when: a full tournament can be run from registration to a champion for every division using only the UI, and results survive a forced shutdown.
 

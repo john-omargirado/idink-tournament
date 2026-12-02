@@ -4,11 +4,14 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
+from backend.app.api.audit import router as audit_router
+from backend.app.api.draws import router as draws_router
 from backend.app.api.players import router as players_router
 from backend.app.api.settings import router as settings_router
 from backend.app.api.skill_levels import router as skills_router
 from backend.app.api.tournaments import router as tournaments_router
 from backend.app.api.entries import router as entries_router
+from backend.app.api.matches import organizer_router as matches_router
 from backend.app.main import create_app
 from backend.app.startup import initialize_database
 
@@ -47,6 +50,22 @@ PROTECTED_REQUESTS: list[tuple[str, str, dict[str, object]]] = [
     ("PATCH", "/api/entries/1", {"json": {"paid": True}}),
     ("POST", "/api/entries/1/replace-player", {"json": {"player_id": 3, "slot": 1}}),
     ("DELETE", "/api/entries/1", {}),
+    ("POST", "/api/divisions/1/draw/start", {}),
+    ("GET", "/api/divisions/1/draw", {}),
+    ("POST", "/api/divisions/1/draw/reveal-next", {}),
+    ("POST", "/api/divisions/1/draw/reveal-all", {}),
+    ("POST", "/api/divisions/1/draw/restart", {"json": {"confirm": True}}),
+    ("PUT", "/api/divisions/1/draw/adjust", {"json": {"pools": [[1, 2], [3, 4]]}}),
+    ("POST", "/api/divisions/1/lock", {}),
+    ("POST", "/api/matches/1/score", {"json": {"games": [{"a": 11, "b": 0}]}}),
+    ("POST", "/api/matches/1/edit-score/preview", {"json": {"games": [{"a": 11, "b": 0}]}}),
+    ("PUT", "/api/matches/1/score", {"json": {"games": [{"a": 11, "b": 0}], "confirm_recompute": True}}),
+    ("POST", "/api/matches/1/forfeit", {"json": {"forfeit_by_entry_id": 1}}),
+    ("POST", "/api/matches/1/retire", {"json": {"retiring_entry_id": 1, "games": []}}),
+    ("POST", "/api/entries/1/withdraw", {}),
+    ("POST", "/api/divisions/1/knockout/generate", {}),
+    ("POST", "/api/divisions/1/unlock", {"json": {"confirm": True}}),
+    ("GET", "/api/tournaments/1/audit", {}),
 ]
 
 
@@ -133,6 +152,9 @@ def test_router_protection_is_applied_at_router_level() -> None:
         players_router,
         tournaments_router,
         entries_router,
+        draws_router,
+        matches_router,
+        audit_router,
     )
     for router in protected_routers:
         assert router.dependencies

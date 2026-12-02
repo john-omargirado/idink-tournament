@@ -38,6 +38,11 @@ def test_fresh_start_creates_database_in_wal_mode(data_directory: Path) -> None:
         "division_round_rule",
         "entry",
         "entry_player",
+        "pool",
+        "pool_entry",
+        "draw_draft",
+        "match",
+        "game",
         "audit_log",
     } == tables
     assert journal_mode.lower() == "wal"

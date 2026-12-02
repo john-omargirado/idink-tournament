@@ -1,10 +1,15 @@
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
-from backend.app.api.dependencies import get_session, require_organizer
+from backend.app.api.dependencies import (
+    get_event_publisher,
+    get_session,
+    require_organizer,
+)
 from backend.app.api.errors import ApiError
 from backend.app.schemas.tournament import SystemSettingsUpdate
 from backend.app.services.settings_service import get_settings, update_settings
+from backend.app.services.event_publisher import EventPublisher
 
 router = APIRouter(
     prefix="/api/system",
@@ -32,6 +37,7 @@ def read_settings(session: Session = Depends(get_session)) -> dict[str, str | in
 def write_settings(
     payload: SystemSettingsUpdate,
     session: Session = Depends(get_session),
+    publisher: EventPublisher = Depends(get_event_publisher),
 ) -> dict[str, str | int | bool]:
     updates = payload.model_dump(exclude_unset=True)
     if not updates:
@@ -44,4 +50,6 @@ def write_settings(
         formatted["venue_name"] = formatted["venue_name"].strip()
         if not formatted["venue_name"]:
             raise ApiError(422, "invalid_venue_name", "Venue name cannot be blank.")
-    return _settings_response(update_settings(session, formatted))
+    result = _settings_response(update_settings(session, formatted))
+    publisher.publish("tournament_updated", {"settings": sorted(updates)})
+    return result

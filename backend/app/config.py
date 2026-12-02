@@ -7,7 +7,7 @@ from backend.app import __version__
 APP_NAME = "IDinkTournament"
 DEFAULT_PORT = 8765
 SERVER_HOST = "0.0.0.0"
-CURRENT_SCHEMA_VERSION = 3
+CURRENT_SCHEMA_VERSION = 4
 APP_VERSION = __version__
 
 

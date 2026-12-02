@@ -1,6 +1,8 @@
+import asyncio
 import threading
 import webbrowser
 from contextlib import asynccontextmanager
+from contextlib import suppress
 from pathlib import Path
 from typing import AsyncIterator
 
@@ -9,7 +11,11 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from backend.app.api.auth import router as auth_router
+from backend.app.api.audit import router as audit_router
+from backend.app.api.draws import router as draws_router
 from backend.app.api.entries import router as entries_router
+from backend.app.api.matches import organizer_router as matches_organizer_router
+from backend.app.api.matches import public_router as matches_public_router
 from backend.app.api.players import router as players_router
 from backend.app.api.settings import router as settings_router
 from backend.app.api.skill_levels import router as skill_levels_router
@@ -25,6 +31,8 @@ from backend.app.database import (
     create_session_factory,
     read_schema_version,
 )
+from backend.app.services.event_publisher import NoOpEventPublisher
+from backend.app.services.snapshot_service import run_snapshot_loop
 from backend.app.startup import initialize_database
 
 
@@ -46,6 +54,9 @@ def create_app(
         app.state.data_directory = resolved_data_directory
         app.state.db_engine = engine
         app.state.session_factory = create_session_factory(engine)
+        snapshot_task = asyncio.create_task(
+            run_snapshot_loop(app.state.session_factory, resolved_data_directory)
+        )
         if browser_url:
             timer = threading.Timer(0.5, webbrowser.open, args=(browser_url,))
             timer.daemon = True
@@ -53,9 +64,13 @@ def create_app(
         try:
             yield
         finally:
+            snapshot_task.cancel()
+            with suppress(asyncio.CancelledError):
+                await snapshot_task
             engine.dispose()
 
     application = FastAPI(title="IDink Tournament Manager", lifespan=lifespan)
+    application.state.event_publisher = NoOpEventPublisher()
     application.mount(
         "/assets",
         StaticFiles(directory=static_directory, check_dir=False),
@@ -88,6 +103,10 @@ def create_app(
     application.include_router(players_router)
     application.include_router(tournaments_router)
     application.include_router(entries_router)
+    application.include_router(draws_router)
+    application.include_router(matches_public_router)
+    application.include_router(matches_organizer_router)
+    application.include_router(audit_router)
 
     @application.get("/api/system/health")
     def health() -> dict[str, str]:

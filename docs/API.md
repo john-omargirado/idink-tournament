@@ -89,7 +89,7 @@ Errors use one shape: `{ "error": { "code": "string", "message": "string", "deta
 | Method | Path | Access | Purpose |
 |---|---|---|---|
 | GET | `/divisions/{id}/entries` | organizer | List pairs |
-| POST | `/divisions/{id}/entries` | organizer | Add a pair (`player_ids: [a, b]`) |
+| POST | `/divisions/{id}/entries` | organizer | Add a pair (`player_ids: [a, b]`). In a locked but unstarted division, late entry requires `confirm: true`; this discards that division's draw and results setup and returns it to setup for a full redraw |
 | PATCH | `/entries/{id}` | organizer | Paid flag, display name |
 | POST | `/entries/{id}/replace-player` | organizer | Swap a partner before lock |
 | POST | `/entries/{id}/withdraw` | organizer | Withdraw, remaining unplayed matches become forfeits |
@@ -101,16 +101,16 @@ Errors use one shape: `{ "error": { "code": "string", "message": "string", "deta
 |---|---|---|---|
 | POST | `/divisions/{id}/draw/start` | organizer | Create the draw: fix pool sizes, shuffle the pair order with a stored seed, choose each pair's pool at random among pools with space (weighted by remaining space), store hidden. Returns draft id, pool names, and pool sizes (no pair order and no placements) |
 | GET | `/divisions/{id}/draw` | organizer | Current draw state: revealed steps so far, pool cards with sizes and how full they are, number of pairs still to draw. Used to resume after a refresh or power loss |
-| POST | `/divisions/{id}/draw/reveal-next` | organizer | Reveal one step: returns `{step, entry, pool, open_pools}` where `entry` is the announced pair, `pool` is where the roulette must land, and `open_pools` lists pools that still had space (the wheel skips full pools). Increments `revealed_count`, publishes `draw_step` |
+| POST | `/divisions/{id}/draw/reveal-next` | organizer | Atomically reveal one step: returns `{step, entry, pool_index, pool_name, open_pools}`. A concurrent call cannot reveal the same step twice; a call after completion returns 409. Increments `revealed_count`, publishes `draw_step` after commit |
 | POST | `/divisions/{id}/draw/reveal-all` | organizer | Reveal every remaining step at once (instant draw) |
 | POST | `/divisions/{id}/draw/restart` | organizer | Discard the current draw and create a new one with a new seed (requires `confirm: true`, logged) |
 | PUT | `/divisions/{id}/draw/adjust` | organizer | After the reveal is complete, submit drag adjustments, validates pool sizes differ by at most 1, returns the validated pools |
 | GET | `/public/divisions/{id}/draw` | public | Revealed steps only, pool names and sizes, and pool cards with placed pairs. Never includes the pairs still to be drawn in order. Used by the TV draw view |
-| POST | `/divisions/{id}/lock` | organizer | Save pools, generate pool matches (or round robin) |
+| POST | `/divisions/{id}/lock` | organizer | Save pools, assign each entry's stored random tiebreak value once, and generate ready pool matches (or round robin) |
 | POST | `/divisions/{id}/knockout/generate` | organizer | After pool play, seed from pool results, generate the bracket with byes and optional third place |
-| GET | `/divisions/{id}/pools` | public | Pools and members |
-| GET | `/divisions/{id}/standings` | public | Pool standings with tiebreak reasons |
-| GET | `/divisions/{id}/bracket` | public | Bracket rounds and matches |
+| GET | `/divisions/{id}/pools` | public | Pools and members; empty until the division is locked |
+| GET | `/divisions/{id}/standings` | public | Standings with tiebreak reasons; empty until the division is locked |
+| GET | `/divisions/{id}/bracket` | public | Bracket rounds and matches; empty until the division is locked |
 
 ## Matches and scoring
 
@@ -118,11 +118,13 @@ Errors use one shape: `{ "error": { "code": "string", "message": "string", "deta
 |---|---|---|---|
 | GET | `/divisions/{id}/matches?stage=&status=` | public | List matches |
 | GET | `/matches/{id}` | public | Detail |
-| POST | `/matches/{id}/start` | organizer | Mark in progress on a court (`court_id`) |
+| POST | `/matches/{id}/start` | organizer | Mark in progress on a court (`court_id`); scheduled for Milestone 5 with court/rest validation |
 | POST | `/matches/{id}/score` | organizer | Enter final game scores `{games: [{a, b}, ...]}`, validates the rule, advances winners |
 | POST | `/matches/{id}/edit-score/preview` | organizer | Returns the list of dependent matches that would change |
 | PUT | `/matches/{id}/score` | organizer | Apply an edit, requires `confirm_recompute: true` when dependents exist |
 | POST | `/matches/{id}/forfeit` | organizer | Forfeit by entry (uses the division forfeit score) |
+| POST | `/matches/{id}/retire` | organizer | Retire a pair during a match, preserving completed game scores and forfeiting the current match |
+| POST | `/divisions/{id}/unlock` | organizer | With `confirm: true`, discard pools, matches, and draw before any match in the tournament has started or been scored |
 
 ## Scheduling
 
@@ -159,10 +161,11 @@ Errors use one shape: `{ "error": { "code": "string", "message": "string", "deta
 
 ## Behavior rules the API must follow
 
-- Every write runs in one database transaction and commits before the response returns. After any successful write, publish the matching server-sent event.
+- Every write runs in one database transaction and commits before the response returns. After any successful write, publish the matching server-sent event. The current backend publisher is a no-op interface for Milestone 6 integration.
 - Writes that change match results call the engine to recompute standings and bracket feeds, then save all changed rows in the same transaction.
 - Scheduling endpoints reject (409) a match that conflicts with a player's current court or rest window, across all divisions, and say which player and when they are free.
 - The auth dependency is applied at the router level for every organizer endpoint, with tests that confirm each write path returns 401 without a token.
 - Public endpoints go through response models that exclude phone, notes, birth year, and audit data.
 - Unrevealed draw results never leave the server. `sequence_json` is never serialized in any response. Only `reveal-next` and `reveal-all` release steps, and the public draw endpoint returns revealed steps only. Add a test that a LAN client cannot see unrevealed placements.
+- While a tournament is in progress, create automatic SQLite-backup-API snapshots every 30 minutes and retain only the latest 20 automatic snapshots.
 - Startup order: acquire the data folder, check schema version, back up, migrate, then serve. Fail with a plain message if any step fails.

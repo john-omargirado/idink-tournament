@@ -80,7 +80,7 @@ States: `draft`, `registration`, `locked` (pools generated), `in_progress`, `com
 
 - Only one tournament is active at a time. Many can exist as draft, completed, or archived.
 - Unlocking after pools are generated is allowed only before any match is scored, and requires confirmation (it discards the draw).
-- Late entries after lock are allowed only into a division that has not started, and regenerate that division's pools only.
+- Late entries after lock are allowed only into a division with no in-progress, scored, or forfeited match. Adding one requires confirmation, discards only that division's pools, pool entries, generated matches, and locked draw, and returns the division to setup for a full new draw. Other divisions are unchanged.
 - "Duplicate as new tournament" copies settings and divisions only (scoring rules, court list, priorities). It does not copy entries or results.
 - A sample data generator exists only in development builds, never in the installer.
 

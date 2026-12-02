@@ -1,7 +1,6 @@
 import sqlite3
 from pathlib import Path
 
-from backend.app.config import CURRENT_SCHEMA_VERSION
 from backend.app.migrations.runner import upgrade_database
 
 
@@ -26,7 +25,7 @@ def test_previous_release_fixture_upgrades_to_schema_three(tmp_path: Path) -> No
     database_path = tmp_path / "upgrade.sqlite3"
     database_path.write_bytes(FIXTURE_PATH.read_bytes())
 
-    upgrade_database(database_path)
+    upgrade_database(database_path, "0003_setup")
 
     with sqlite3.connect(database_path) as connection:
         version = connection.execute(
@@ -48,7 +47,7 @@ def test_previous_release_fixture_upgrades_to_schema_three(tmp_path: Path) -> No
             "SELECT key, sort_order FROM skill_level ORDER BY sort_order"
         ).fetchall()
 
-    assert version == str(CURRENT_SCHEMA_VERSION)
+    assert version == "3"
     assert setting == "survives-upgrade"
     assert migration == "0003_setup"
     assert tables == EXPECTED_TABLES

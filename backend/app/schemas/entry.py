@@ -3,6 +3,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 class EntryCreate(BaseModel):
     player_ids: list[int] = Field(min_length=2, max_length=2)
+    confirm: bool = False
 
     @field_validator("player_ids")
     @classmethod

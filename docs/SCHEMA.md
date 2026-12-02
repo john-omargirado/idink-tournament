@@ -286,6 +286,9 @@ updated or deleted by the app.
 - Migration `0003_setup` creates the roster, skill-level, tournament, court,
   division, entry, and audit-log tables, seeds the initial skill levels, and
   advances `schema_version` to 3.
+- Migration `0004_match_flow` adds `pool`, `pool_entry`, `draw_draft`,
+  `match`, and `game`, then advances `schema_version` to 4. The `audit_log`
+  table from `0003_setup` is reused for match-flow records.
 - Every later migration bumps `schema_version`, uses batch mode for SQLite
   alters, and has a matching fixture database from the previous schema version
   in `tests/fixtures/`.

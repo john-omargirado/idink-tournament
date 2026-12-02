@@ -3,11 +3,13 @@ from sqlalchemy.orm import Session
 
 from backend.app.api.errors import ApiError
 from backend.app.models.division import Division
+from backend.app.models.draw_draft import DrawDraft
 from backend.app.models.entry import Entry
 from backend.app.models.entry_player import EntryPlayer
 from backend.app.models.player import Player
 from backend.app.models.tournament import Tournament
 from backend.app.services.audit_service import record_audit, utc_now
+from backend.app.services.draw_service import reopen_locked_division_for_late_entry
 from backend.app.services.tournament_service import get_division, get_tournament
 
 
@@ -32,10 +34,22 @@ def add_entry(
     session: Session,
     division_id: int,
     player_ids: list[int],
+    *,
+    confirm: bool = False,
 ) -> tuple[Entry, list[Player]]:
     division = get_division(session, division_id)
     tournament = get_tournament(session, division.tournament_id)
-    _require_editable(tournament, division)
+    late_entry = division.status == "locked"
+    if late_entry:
+        if not confirm:
+            raise ApiError(
+                409,
+                "confirmation_required",
+                "Confirm before discarding and redrawing this division.",
+            )
+        reopen_locked_division_for_late_entry(session, division)
+    else:
+        _require_editable(session, tournament, division)
     if len(player_ids) != 2 or player_ids[0] == player_ids[1]:
         raise ApiError(
             422,
@@ -69,7 +83,7 @@ def add_entry(
         session.add(EntryPlayer(entry_id=entry.id, player_id=player.id, slot=slot))
     record_audit(
         session,
-        action="entry_added",
+        action="late_entry_added" if late_entry else "entry_added",
         entity_type="entry",
         entity_id=entry.id,
         after={
@@ -92,7 +106,7 @@ def update_entry(
     entry = _get_entry(session, entry_id)
     division = get_division(session, entry.division_id)
     tournament = get_tournament(session, division.tournament_id)
-    _require_editable(tournament, division)
+    _require_editable(session, tournament, division)
     before = _entry_snapshot(session, entry)
     for field, value in updates.items():
         if field == "display_name" and isinstance(value, str):
@@ -125,7 +139,7 @@ def replace_entry_player(
     entry = _get_entry(session, entry_id)
     division = get_division(session, entry.division_id)
     tournament = get_tournament(session, division.tournament_id)
-    _require_editable(tournament, division)
+    _require_editable(session, tournament, division)
     current_players = _players_for_entry(session, entry.id)
     replacement = session.get(Player, player_id)
     if replacement is None:
@@ -175,7 +189,7 @@ def remove_entry(session: Session, entry_id: int) -> None:
     entry = _get_entry(session, entry_id)
     division = get_division(session, entry.division_id)
     tournament = get_tournament(session, division.tournament_id)
-    _require_editable(tournament, division)
+    _require_editable(session, tournament, division)
     before = _entry_snapshot(session, entry)
     record_audit(
         session,
@@ -232,12 +246,30 @@ def _require_players_available_in_division(
         )
 
 
-def _require_editable(tournament: Tournament, division: Division) -> None:
+def _require_editable(
+    session: Session,
+    tournament: Tournament,
+    division: Division,
+) -> None:
     if tournament.status not in {"draft", "registration"} or division.status != "setup":
         raise ApiError(
             409,
             "entries_locked",
             "Pairs can only be changed before the division is locked.",
+        )
+    active_draw = session.scalar(
+        select(DrawDraft.id)
+        .where(
+            DrawDraft.division_id == division.id,
+            DrawDraft.status.in_(("in_progress", "complete")),
+        )
+        .limit(1)
+    )
+    if active_draw is not None:
+        raise ApiError(
+            409,
+            "draw_in_progress",
+            "Discard or finish the draw before changing division entries.",
         )
 
 

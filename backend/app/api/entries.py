@@ -1,7 +1,11 @@
 from fastapi import APIRouter, Depends, Response
 from sqlalchemy.orm import Session
 
-from backend.app.api.dependencies import get_session, require_organizer
+from backend.app.api.dependencies import (
+    get_event_publisher,
+    get_session,
+    require_organizer,
+)
 from backend.app.models.entry import Entry
 from backend.app.models.player import Player
 from backend.app.schemas.entry import (
@@ -12,6 +16,7 @@ from backend.app.schemas.entry import (
     EntryUpdate,
 )
 from backend.app.services import entry_service as service
+from backend.app.services.event_publisher import EventPublisher
 
 router = APIRouter(
     tags=["entries"],
@@ -65,8 +70,18 @@ def entries_create(
     division_id: int,
     payload: EntryCreate,
     session: Session = Depends(get_session),
+    publisher: EventPublisher = Depends(get_event_publisher),
 ) -> EntryResponse:
-    entry, players = service.add_entry(session, division_id, payload.player_ids)
+    entry, players = service.add_entry(
+        session,
+        division_id,
+        payload.player_ids,
+        confirm=payload.confirm,
+    )
+    publisher.publish(
+        "tournament_updated",
+        {"division_id": division_id, "entry_id": entry.id},
+    )
     return _entry_response(entry, players)
 
 
@@ -75,12 +90,17 @@ def entries_update(
     entry_id: int,
     payload: EntryUpdate,
     session: Session = Depends(get_session),
+    publisher: EventPublisher = Depends(get_event_publisher),
 ) -> EntryResponse:
     updates = payload.model_dump(exclude_unset=True)
     if not updates:
         entry, players = service.get_entry_detail(session, entry_id)
         return _entry_response(entry, players)
     entry, players = service.update_entry(session, entry_id, updates)
+    publisher.publish(
+        "tournament_updated",
+        {"division_id": entry.division_id, "entry_id": entry.id},
+    )
     return _entry_response(entry, players)
 
 
@@ -92,6 +112,7 @@ def entries_replace_player(
     entry_id: int,
     payload: EntryReplacePlayer,
     session: Session = Depends(get_session),
+    publisher: EventPublisher = Depends(get_event_publisher),
 ) -> EntryResponse:
     entry, players = service.replace_entry_player(
         session,
@@ -99,10 +120,21 @@ def entries_replace_player(
         payload.player_id,
         payload.slot,
     )
+    publisher.publish(
+        "tournament_updated",
+        {"division_id": entry.division_id, "entry_id": entry.id},
+    )
     return _entry_response(entry, players)
 
 
 @router.delete("/api/entries/{entry_id}", status_code=204)
-def entries_delete(entry_id: int, session: Session = Depends(get_session)) -> Response:
+def entries_delete(
+    entry_id: int,
+    session: Session = Depends(get_session),
+    publisher: EventPublisher = Depends(get_event_publisher),
+) -> Response:
+    entry, _players = service.get_entry_detail(session, entry_id)
+    division_id = entry.division_id
     service.remove_entry(session, entry_id)
+    publisher.publish("tournament_updated", {"division_id": division_id})
     return Response(status_code=204)

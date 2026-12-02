@@ -5,8 +5,10 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
 from backend.app.services.auth_service import validate_session_token
+from backend.app.services.event_publisher import EventPublisher, NoOpEventPublisher
 
 bearer_scheme = HTTPBearer(auto_error=False)
+_no_op_event_publisher = NoOpEventPublisher()
 
 
 def get_session(request: Request) -> Generator[Session, None, None]:
@@ -15,6 +17,10 @@ def get_session(request: Request) -> Generator[Session, None, None]:
         raise HTTPException(status_code=503, detail="The database is not ready.")
     with session_factory() as session:
         yield session
+
+
+def get_event_publisher(request: Request) -> EventPublisher:
+    return getattr(request.app.state, "event_publisher", _no_op_event_publisher)
 
 
 def require_organizer(

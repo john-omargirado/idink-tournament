@@ -1,7 +1,11 @@
 from fastapi import APIRouter, Depends, Response
 from sqlalchemy.orm import Session
 
-from backend.app.api.dependencies import get_session, require_organizer
+from backend.app.api.dependencies import (
+    get_event_publisher,
+    get_session,
+    require_organizer,
+)
 from backend.app.models.court import Court
 from backend.app.models.division import Division
 from backend.app.models.division_round_rule import DivisionRoundRule
@@ -20,6 +24,7 @@ from backend.app.schemas.tournament import (
     TournamentUpdate,
 )
 from backend.app.services import tournament_service as service
+from backend.app.services.event_publisher import EventPublisher
 
 router = APIRouter(
     tags=["tournaments"],
@@ -40,8 +45,11 @@ def tournaments_list(session: Session = Depends(get_session)) -> list[Tournament
 def tournaments_create(
     payload: TournamentCreate,
     session: Session = Depends(get_session),
+    publisher: EventPublisher = Depends(get_event_publisher),
 ) -> Tournament:
-    return service.create_tournament(session, payload)
+    tournament = service.create_tournament(session, payload)
+    publisher.publish("tournament_updated", {"tournament_id": tournament.id})
+    return tournament
 
 
 @router.get(
@@ -63,11 +71,14 @@ def tournaments_update(
     tournament_id: int,
     payload: TournamentUpdate,
     session: Session = Depends(get_session),
+    publisher: EventPublisher = Depends(get_event_publisher),
 ) -> Tournament:
     updates = payload.model_dump(exclude_unset=True)
     if not updates:
         return service.get_tournament(session, tournament_id)
-    return service.update_tournament(session, tournament_id, updates)
+    tournament = service.update_tournament(session, tournament_id, updates)
+    publisher.publish("tournament_updated", {"tournament_id": tournament.id})
+    return tournament
 
 
 @router.post(
@@ -77,8 +88,11 @@ def tournaments_update(
 def tournaments_activate(
     tournament_id: int,
     session: Session = Depends(get_session),
+    publisher: EventPublisher = Depends(get_event_publisher),
 ) -> Tournament:
-    return service.activate_tournament(session, tournament_id)
+    tournament = service.activate_tournament(session, tournament_id)
+    publisher.publish("tournament_updated", {"tournament_id": tournament.id})
+    return tournament
 
 
 @router.post(
@@ -89,8 +103,11 @@ def tournaments_activate(
 def tournaments_duplicate(
     tournament_id: int,
     session: Session = Depends(get_session),
+    publisher: EventPublisher = Depends(get_event_publisher),
 ) -> Tournament:
-    return service.duplicate_tournament(session, tournament_id)
+    tournament = service.duplicate_tournament(session, tournament_id)
+    publisher.publish("tournament_updated", {"tournament_id": tournament.id})
+    return tournament
 
 
 @router.get(
@@ -112,12 +129,15 @@ def courts_replace(
     tournament_id: int,
     payload: CourtListReplace,
     session: Session = Depends(get_session),
+    publisher: EventPublisher = Depends(get_event_publisher),
 ) -> list[Court]:
-    return service.replace_courts(
+    courts = service.replace_courts(
         session,
         tournament_id,
         [(court.name, court.is_available) for court in payload.courts],
     )
+    publisher.publish("court_updated", {"tournament_id": tournament_id})
+    return courts
 
 
 @router.get(
@@ -140,8 +160,14 @@ def divisions_create(
     tournament_id: int,
     payload: DivisionCreate,
     session: Session = Depends(get_session),
+    publisher: EventPublisher = Depends(get_event_publisher),
 ) -> Division:
-    return service.create_division(session, tournament_id, payload)
+    division = service.create_division(session, tournament_id, payload)
+    publisher.publish(
+        "tournament_updated",
+        {"tournament_id": tournament_id, "division_id": division.id},
+    )
+    return division
 
 
 @router.patch(
@@ -152,19 +178,31 @@ def divisions_update(
     division_id: int,
     payload: DivisionUpdate,
     session: Session = Depends(get_session),
+    publisher: EventPublisher = Depends(get_event_publisher),
 ) -> Division:
     updates = payload.model_dump(exclude_unset=True)
     if not updates:
         return service.get_division(session, division_id)
-    return service.update_division(session, division_id, updates)
+    division = service.update_division(session, division_id, updates)
+    publisher.publish(
+        "tournament_updated",
+        {"tournament_id": division.tournament_id, "division_id": division.id},
+    )
+    return division
 
 
 @router.delete("/api/divisions/{division_id}", status_code=204)
 def divisions_delete(
     division_id: int,
     session: Session = Depends(get_session),
+    publisher: EventPublisher = Depends(get_event_publisher),
 ) -> Response:
+    division = service.get_division(session, division_id)
     service.delete_division(session, division_id)
+    publisher.publish(
+        "tournament_updated",
+        {"tournament_id": division.tournament_id, "division_id": division.id},
+    )
     return Response(status_code=204)
 
 
@@ -198,9 +236,16 @@ def divisions_replace_round_rules(
     division_id: int,
     payload: RoundRuleUpdate,
     session: Session = Depends(get_session),
+    publisher: EventPublisher = Depends(get_event_publisher),
 ) -> list[DivisionRoundRule]:
-    return service.replace_round_rules(
+    rules = service.replace_round_rules(
         session,
         division_id,
         [rule.model_dump() for rule in payload.rules],
     )
+    division = service.get_division(session, division_id)
+    publisher.publish(
+        "tournament_updated",
+        {"tournament_id": division.tournament_id, "division_id": division.id},
+    )
+    return rules

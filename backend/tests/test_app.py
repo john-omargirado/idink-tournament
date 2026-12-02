@@ -18,7 +18,7 @@ def test_health_and_about_routes(data_directory: Path) -> None:
     assert health.json() == {"status": "ok"}
     assert about.status_code == 200
     assert about.json()["version"] == "0.1.0"
-    assert about.json()["schema_version"] == 2
+    assert about.json()["schema_version"] == 3
     assert "Initial installable skeleton" in about.json()["changelog"]
 
 

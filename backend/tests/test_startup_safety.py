@@ -26,7 +26,20 @@ def test_fresh_start_creates_database_in_wal_mode(data_directory: Path) -> None:
         foreign_keys = connection.exec_driver_sql("PRAGMA foreign_keys").scalar_one()
     engine.dispose()
 
-    assert tables == {"app_meta", "setting", "alembic_version"}
+    assert {
+        "app_meta",
+        "setting",
+        "alembic_version",
+        "player",
+        "skill_level",
+        "tournament",
+        "court",
+        "division",
+        "division_round_rule",
+        "entry",
+        "entry_player",
+        "audit_log",
+    } == tables
     assert journal_mode.lower() == "wal"
     assert foreign_keys == 1
 

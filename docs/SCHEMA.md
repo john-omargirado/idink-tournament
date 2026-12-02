@@ -257,7 +257,9 @@ Unique `(match_id, game_number)`.
 | after_json | text null | |
 | note | text null | |
 
-Append only. Never updated or deleted by the app.
+Created in Milestone 2 so setup and authentication changes can be audited.
+Milestone 4 adds match-flow events to the same table. Append only. Never
+updated or deleted by the app.
 
 ## Derived data (computed by the engine, not stored)
 
@@ -277,6 +279,14 @@ Append only. Never updated or deleted by the app.
 
 ## Migration notes
 
-- Migration `0001_initial` creates everything above and inserts `schema_version = 1`.
-- Every later migration bumps `schema_version`, uses batch mode for SQLite alters, and has a matching fixture database from the previous release in `tests/fixtures/`.
+- Migration `0001_initial` creates only `app_meta` and `setting`, and inserts
+  `schema_version = 1`.
+- Migration `0002_dummy` advances the schema version to 2 for the Milestone 1
+  upgrade test.
+- Migration `0003_setup` creates the roster, skill-level, tournament, court,
+  division, entry, and audit-log tables, seeds the initial skill levels, and
+  advances `schema_version` to 3.
+- Every later migration bumps `schema_version`, uses batch mode for SQLite
+  alters, and has a matching fixture database from the previous schema version
+  in `tests/fixtures/`.
 - Never drop or rename a column that contains user data in a single step. Add the new column, copy data, and drop the old one in a later release if at all.

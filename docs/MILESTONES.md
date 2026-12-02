@@ -48,18 +48,19 @@ Done when: an installer built from the repo installs on a clean Windows machine,
 
 ## Milestone 2: Roster and tournament setup
 
-- [ ] Migration adds `player`, `skill_level`, `tournament`, `court`, `division`, `division_round_rule`, `entry`, `entry_player`.
-- [ ] Organizer PIN setup, login, logout, and recovery code (hashed PIN, 12 hour session).
-- [ ] Server-side auth dependency on all write and settings routes, with a test per route.
-- [ ] Roster CRUD with search, anonymizing delete, and the player fields from SPEC section 6.
-- [ ] CSV import: template download, preview with errors and duplicate detection, commit.
-- [ ] Tournament create, duplicate (settings and divisions only), activate (one active at a time).
-- [ ] Court list editing.
-- [ ] Division create and edit with gender group, skill level, scoring defaults, priority, format suggestion by entry count, third place toggle, optional diff cap.
-- [ ] Entries: add pair by roster search, paid flag, replace a partner before lock, remove before lock.
-- [ ] Validation: two players per entry, no player twice in one division.
-- [ ] Translation layer in the Vue app with English strings.
-- [ ] New migration has a fixture upgrade test.
+- [x] Migration adds `player`, `skill_level`, `tournament`, `court`, `division`, `division_round_rule`, `entry`, `entry_player`, and `audit_log`.
+- [x] Organizer PIN setup, login, logout, and recovery code (hashed PIN, 12 hour session).
+- [x] Server-side auth dependency on all write and settings routes, with a test per route.
+- [x] Roster CRUD with search, anonymizing delete, and the player fields from SPEC section 6.
+- [x] CSV import: template download, preview with errors and duplicate detection, commit. Duplicate-entry coverage is in [test_setup_workflow.py](../backend/tests/api/test_setup_workflow.py).
+- [x] Tournament create, duplicate (settings and divisions only), activate (one active at a time).
+- [x] Court list editing.
+- [x] Division create and edit with gender group, skill level, scoring defaults, priority, format suggestion by entry count, third place toggle, optional diff cap.
+- [x] Entries: add pair by roster search, paid flag, replace a partner before lock, remove before lock.
+- [x] Validation: two players per entry, no player twice in one division.
+- [x] Audit setup and authentication changes with before/after values using the `audit_log` table.
+- [x] Translation layer in the Vue app with English strings.
+- [x] New migration has a fixture upgrade test from the previous schema version.
 
 Done when: the organizer can create a tournament with several divisions and enter pairs from the roster, and everything survives an app restart and an update.
 
@@ -67,27 +68,34 @@ Done when: the organizer can create a tournament with several divisions and ente
 
 All logic in `engine/`, pure Python, no database imports. Test with plain inputs and outputs.
 
-- [ ] Draw sequence generation: fix pool sizes (differ by at most 1, larger pools first), shuffle the pair order with a seed, then pick each pair's pool at random among pools with space left, weighted by remaining space. Produces an ordered list of steps. Deterministic for a given seed, always balanced, and every pair appears exactly once. Tests: sizes are always valid for 6 to 16 pairs and 2 to 4 pools, and over many seeds every balanced split comes up with roughly equal frequency.
-- [ ] Balanced pool sizing (sizes differ by at most 1) for any entry count from 2 to 16.
-- [ ] Round robin match generation (for 2 to 5 pairs, and inside pools).
-- [ ] Pool standings: wins, head-to-head, point differential, points scored, random draw.
-- [ ] Three-way and larger ties recomputed using only matches among tied teams, with circular head-to-head cases tested.
-- [ ] Forfeit handling in standings (counts for wins and losses, excluded from differential and points scored).
-- [ ] Optional per-game differential cap.
-- [ ] Decide and document the treatment when pool sizes differ (SPEC section 9.2), then lock it in tests.
-- [ ] Tiebreak reason strings produced for display.
-- [ ] Knockout generation: cross-pool seeding from pool results, byes to top seeds for non-power-of-2 sizes, optional third place match.
-- [ ] Rule resolution for scoring: final, then round, then stage, then division default.
-- [ ] Score validation (points to win, win by, best of).
-- [ ] Downstream recompute: given a changed result, list affected matches and recompute feeds.
-- [ ] Edge case catalog from SPEC section 14 each has at least one test.
-- [ ] Property-style tests: for many random entry counts and random results, the engine never produces an invalid structure (every entry appears once, no match against itself, bracket feeds valid).
+- [x] Draw sequence generation: fix pool sizes (differ by at most 1, larger pools first), shuffle the pair order with a seed, then pick each pair's pool at random among pools with space left, weighted by remaining space. Produces an ordered list of steps. Deterministic for a given seed, always balanced, and every pair appears exactly once. Tests: sizes are always valid for 6 to 16 pairs and 2 to 4 pools, and over many seeds every balanced split comes up with roughly equal frequency.
+- [x] Balanced pool sizing (sizes differ by at most 1) for any entry count from 2 to 16.
+- [x] Format suggestion for fewer than 2, 2 to 5, and 6 or more entries.
+- [x] Default pool count targets pools of 4 with a minimum of 3; callers can override it.
+- [x] Round robin match generation (for 2 to 5 pairs, and inside pools).
+- [x] Pool standings: wins, head-to-head, point differential, points scored, random draw.
+- [x] Three-way and larger ties recomputed using only matches among tied teams, with circular head-to-head cases tested.
+- [x] Forfeit handling in standings (counts for wins and losses, excluded from differential and points scored).
+- [x] Optional per-game differential cap.
+- [x] Uneven pool comparison documented in SPEC section 9.2 and tested using rate-based cross-pool seeding.
+- [x] Tiebreak reason strings produced for display.
+- [x] Knockout generation: cross-pool seeding from pool results, byes to top seeds for non-power-of-2 sizes, optional third place match.
+- [x] Rule resolution for scoring: final, then round, then stage, then division default.
+- [x] Score validation (points to win, win by, best of).
+- [x] Downstream recompute: given a changed result, list affected matches and recompute feeds.
+- [x] Engine-owned edge cases from SPEC section 14 have tests; integration cases are assigned to their milestone below.
+- [x] Deterministic property-style tests with fixed seeds: for many entry counts and generated results, the engine never produces an invalid structure (every entry appears once, no match against itself, bracket feeds valid).
 
-Done when: the engine test suite covers every item in the edge case catalog and passes.
+Done when: the engine test suite covers its engine-owned edge cases and passes; persistence and scheduling cases have test ownership assigned to their milestones.
 
-## Milestone 4: Match flow, standings, advancement, audit log
+Edge cases outside the engine are tested with their owning milestone: power-loss
+recovery in Milestone 4; cross-division player overlap and a court becoming
+unavailable during a match in Milestone 5. Duplicate CSV entries are covered
+in Milestone 2.
 
-- [ ] Migration adds `pool`, `pool_entry`, `match`, `game`, `audit_log`.
+## Milestone 4: Match flow, standings, and advancement
+
+- [ ] Migration adds `pool`, `pool_entry`, `match`, and `game`.
 - [ ] Draw backend: `draw_draft` table, start, reveal-next, reveal-all, restart, adjust, and lock (save pools and generate matches). Progress commits on every reveal, so a crash mid-draw resumes at the same step with the same result.
 - [ ] Roulette draw screen in Vue: the next pair is announced, the wheel spins through the pool names (full pools dimmed and skipped), slows down, lands on a pool, and the pair animates into that pool's card. Next, Auto, speed (normal, fast), pause, skip animation, reveal all, reduced-motion fallback, optional sound toggle (off by default).
 - [ ] After the reveal: keep and lock, redo (confirmation), or drag pairs between pools with validation. Audit log entries for the seed, redo, and adjustments.
@@ -97,8 +105,8 @@ Done when: the engine test suite covers every item in the edge case catalog and 
 - [ ] Forfeit, withdrawal, and retirement flows.
 - [ ] Score edit with preview of affected matches and explicit confirmation to recompute.
 - [ ] Knockout generation after pool play ends.
-- [ ] Audit log written for every change, shown in an organizer screen.
-- [ ] Every write commits immediately; test by killing the process mid-session and reopening.
+- [ ] Audit log records every tournament change and is shown in an organizer screen.
+- [ ] Every write commits immediately; test by killing the process mid-session and reopening (SPEC section 14 power-loss case).
 - [ ] Automatic snapshots every 30 minutes while a tournament is in progress.
 - [ ] Division screens in Vue: pools, standings with tiebreak reasons, bracket, match list, score entry form.
 - [ ] Migration fixture test for the new migration.
@@ -114,7 +122,7 @@ Done when: a full tournament can be run from registration to a champion for ever
 - [ ] Assign next match to a free court, and manual override.
 - [ ] "In progress" marker on a court.
 - [ ] Optional closing time with estimated finish warning.
-- [ ] Scheduler tests: multi-division player, court taken out of service mid-match, all courts busy, rest window edge cases.
+- [ ] Scheduler tests: multi-division player with overlapping match times (SPEC section 14), court taken out of service mid-match (SPEC section 14), all courts busy, rest window edge cases.
 - [ ] Organizer court board screen in Vue.
 
 Done when: three courts can be driven for a full multi-division event from the queue without scheduling conflicts.

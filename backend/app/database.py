@@ -3,6 +3,7 @@ from pathlib import Path
 
 from sqlalchemy import create_engine, event
 from sqlalchemy.engine import Engine, URL
+from sqlalchemy.orm import Session, sessionmaker
 
 
 def create_database_engine(database_path: Path) -> Engine:
@@ -19,6 +20,10 @@ def create_database_engine(database_path: Path) -> Engine:
         cursor.close()
 
     return engine
+
+
+def create_session_factory(engine: Engine) -> sessionmaker[Session]:
+    return sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
 
 
 def read_schema_version(database_path: Path) -> int:

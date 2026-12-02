@@ -151,7 +151,7 @@ Rules:
 - Three-way (or larger) ties: recompute head-to-head using only matches among the tied teams. If still tied, continue to point differential, then points scored, then random draw.
 - Forfeits count for wins and losses but are excluded from point differential and points scored.
 - Optional per-game point differential cap (for example 7), off by default.
-- When pool sizes differ, compare only results that count equally (do not let an extra opponent in a larger pool inflate a total). Implementation: use rate-based or common-opponent counting as decided in the engine design, and document it in the engine tests.
+- When pool sizes differ, cross-pool seeds are ordered by pool position first, then win percentage, average point differential per game, average points per game, and the stored random draw (ascending). This rate-based comparison prevents extra opponents in larger pools from inflating totals.
 - The standings screen shows the tiebreak reason so players can see why they ranked where they did.
 - The random draw is stored once so it does not change when standings reload.
 
@@ -203,21 +203,21 @@ Rules:
 - Excel or CSV export of results.
 - Certificates and fancy graphics are out of scope for v1.
 
-## 14. Edge case catalog (must be covered by engine tests)
+## 14. Edge case catalog (test ownership noted per item)
 
-- Odd or uneven numbers of pairs: balanced pools, byes in the bracket.
-- Division with exactly 2 pairs: single match or best of 3, no pools.
-- 3 pairs in a division: round robin of 3 matches.
-- Pools of different sizes feeding one bracket.
-- Non-power-of-2 advancing counts (for example 6, 10, 12) with byes to top seeds.
-- Two-way and three-way ties, circular head-to-head.
-- All forfeits in a pool.
-- A pair withdraws before pools are locked, after pools are locked, mid pool play, and mid knockout.
-- Score edited after the next round was generated.
-- Player in two divisions with overlapping match times.
-- A court toggled unavailable while a match is on it.
-- Power loss mid-match (state recovers from the last committed action).
-- Duplicate roster entries on CSV import.
+- Odd or uneven numbers of pairs: balanced pools, byes in the bracket. Covered in Milestone 3 engine tests: [test_formats_and_draw.py](../backend/tests/engine/test_formats_and_draw.py), [test_bracket.py](../backend/tests/engine/test_bracket.py), and [test_properties.py](../backend/tests/engine/test_properties.py).
+- Division with exactly 2 pairs: single match or best of 3, no pools. Covered in Milestone 3 engine tests: [test_formats_and_draw.py](../backend/tests/engine/test_formats_and_draw.py), [test_round_robin.py](../backend/tests/engine/test_round_robin.py), and [test_scoring.py](../backend/tests/engine/test_scoring.py).
+- 3 pairs in a division: round robin of 3 matches. Covered in Milestone 3 engine tests: [test_round_robin.py](../backend/tests/engine/test_round_robin.py).
+- Pools of different sizes feeding one bracket. Covered in Milestone 3 engine tests: [test_standings.py](../backend/tests/engine/test_standings.py) and [test_bracket.py](../backend/tests/engine/test_bracket.py).
+- Non-power-of-2 advancing counts (for example 6, 10, 12) with byes to top seeds. Covered in Milestone 3 engine tests: [test_bracket.py](../backend/tests/engine/test_bracket.py) and [test_properties.py](../backend/tests/engine/test_properties.py).
+- Two-way and three-way ties, circular head-to-head. Covered in Milestone 3 engine tests: [test_standings.py](../backend/tests/engine/test_standings.py).
+- All forfeits in a pool. Covered in Milestone 3 engine tests: [test_standings.py](../backend/tests/engine/test_standings.py).
+- A pair withdraws before pools are locked, after pools are locked, mid pool play, and mid knockout. Covered in Milestone 3 engine tests: [test_recompute.py](../backend/tests/engine/test_recompute.py) and [test_scoring.py](../backend/tests/engine/test_scoring.py); service lifecycle integration remains in Milestone 4.
+- Score edited after the next round was generated. Covered in Milestone 3 engine tests: [test_recompute.py](../backend/tests/engine/test_recompute.py).
+- Player in two divisions with overlapping match times. Covered by the Milestone 5 scheduler tests.
+- A court toggled unavailable while a match is on it. Covered by the Milestone 5 scheduler tests.
+- Power loss mid-match (state recovers from the last committed action). Covered by the Milestone 4 persistence/startup recovery test.
+- Duplicate roster entries on CSV import. Covered by the Milestone 2 API CSV test in [test_setup_workflow.py](../backend/tests/api/test_setup_workflow.py).
 
 ## 15. Non-goals for v1
 

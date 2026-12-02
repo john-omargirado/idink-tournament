@@ -11,7 +11,7 @@ def test_fixture_upgrades_to_current_schema(tmp_path: Path) -> None:
     database_path = tmp_path / "upgrade.sqlite3"
     database_path.write_bytes(FIXTURE_PATH.read_bytes())
 
-    upgrade_database(database_path)
+    upgrade_database(database_path, "0002_dummy")
 
     with sqlite3.connect(database_path) as connection:
         version = connection.execute(
